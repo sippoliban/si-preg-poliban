@@ -62,6 +62,7 @@ function keLogin(pesan) {
   $('#in-sandi').value = ''; try { var n = localStorage.getItem('sipreg.nip'); if (n) { $('#in-nip').value = n; $('#in-ingat').checked = true; } } catch (e) { } tandaAman(); setTimeout(function () { ($('#in-nip').value ? $('#in-sandi') : $('#in-nip')).focus(); }, 50); infoDemo();
 }
 function infoDemo() {
+  var dg = $('#diagnosa-baris'); if (dg) dg.hidden = API.demo;
   if (!API.demo) return; var d = $('#demo-info'); API.siapDemo().then(function () {
     d.hidden = false; d.innerHTML = '<b>Mode demo</b> — data contoh fiktif, tersimpan di peramban ini. Kata sandi semua akun: <code>Demo12345</code><br>' + (window.DEMO_AKUN || []).map(function (a) { return '<button type="button" data-isi="' + a[1] + '">' + h(a[0]) + '</button>'; }).join('') + '<br><button type="button" data-a="reset-demo" style="margin-top:6px">Reset data demo</button>';
   });
@@ -97,6 +98,13 @@ document.addEventListener('click', function (e) {
     case 'ganti-sandi': dialogGantiSandi(); return;
     case 'reset-demo': DemoServer.reset(); Toast.tampil('Data demo direset.', 'sukses'); return;
     case 'tutup-verif': e.preventDefault(); history.replaceState(null, '', location.pathname); location.reload(); return;
+    case 'diagnosa': {
+      var k = Modal.buka(Modal.kepala('Diagnosa koneksi backend') + '<div id="dg-isi"><div class="skel skel-b"></div><div class="skel skel-b"></div></div><div class="modal-kaki"><button class="btn" data-a="m-tutup">Tutup</button></div>');
+      API.diagnosa().then(function (hs) {
+        $('#dg-isi', k).innerHTML = hs.map(function (x) { return '<div class="' + (x.ok ? 'kotak-info hijau' : 'kotak-info merah') + '" style="align-items:flex-start">' + Ik(x.ok ? 'cek' : 'silang') + '<div><b>' + h(x.judul) + '</b><br><span style="font-weight:500;font-size:13px">' + h(x.ket) + '</span></div></div>'; }).join('') + (hs.every(function (x) { return x.ok; }) ? '<p class="sub-teks">Backend sehat. Jika login tetap gagal, periksa NIP/sandi (sandi admin ada di Log eksekusi saat setup).</p>' : '<p class="sub-teks">Perbaiki butir merah dari atas ke bawah; yang pertama biasanya akar masalahnya.</p>');
+      });
+      return;
+    }
     case 'coba-lagi': Router.tampil(); return;
     case 'bantuan': Modal.buka(Modal.kepala('Bantuan') + '<p>Kendala masuk atau data tidak sesuai? Hubungi <b>Admin Kepegawaian</b> Poliban. Lupa kata sandi: minta reset melalui Super Admin.</p><ul style="padding-left:18px;line-height:1.8"><li>Atasan langsung otomatis dapat memantau dan menyetujui pengajuan bawahannya.</li><li>Pengajuan cuti memotong kuota hanya setelah disetujui.</li><li>Dokumen ber-QR dapat diperiksa keasliannya lewat pemindaian kode QR.</li></ul><div class="modal-kaki"><button class="btn utama" data-a="m-tutup">Mengerti</button></div>'); return;
     case 'grup': { var ex = el.getAttribute('aria-expanded') === 'true'; el.setAttribute('aria-expanded', !ex); el.nextElementSibling.hidden = ex; return; }

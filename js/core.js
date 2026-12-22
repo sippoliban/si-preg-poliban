@@ -40,7 +40,7 @@ var API = {
   siapDemo: function () {
     if (API._siap) return API._siap;
     function muat(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('Gagal memuat ' + src)); }; document.head.appendChild(s); }); }
-    API._siap = muat('js/logika.js?v=1.1.0').then(function () { return muat('js/demo.js?v=1.1.0'); });
+    API._siap = muat('js/logika.js?v=1.1.1').then(function () { return muat('js/demo.js?v=1.1.1'); });
     return API._siap;
   },
   _kirim: function (body, coba) {
@@ -48,16 +48,46 @@ var API = {
     if (API.demo) return API.siapDemo().then(function () { return DemoServer.post(body); });
     var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 30000);
     return fetch(CONFIG.GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac.signal, redirect: 'follow' })
-      .then(function (r) { clearTimeout(tm); return r.json(); })
+      .then(function (r) {
+        clearTimeout(tm);
+        return r.text().then(function (t) {
+          try { return JSON.parse(t); }
+          catch (e) { throw Object.assign(new Error(API.pesanBalasan(t, r.status)), { code: 'BAD_RESPONSE' }); }   // balasan bukan JSON → tidak diulang
+        });
+      })
       .catch(function (e) {
         clearTimeout(tm);
+        if (e.code === 'BAD_RESPONSE') throw e;
         if (coba < 2) return new Promise(function (ok) { setTimeout(ok, 700 * (coba + 1)); }).then(function () { return API._kirim(body, coba + 1); });
-        throw Object.assign(new Error(navigator.onLine ? 'Server tidak merespons. Coba lagi sebentar.' : 'Tidak ada koneksi internet.'), { code: 'NETWORK' });
+        throw Object.assign(new Error(navigator.onLine ? 'Tidak dapat menjangkau backend. Periksa alamat GAS_API_URL di js/config.js, pastikan akses Web App "Siapa saja", lalu tekan "Diagnosa koneksi backend".' : 'Tidak ada koneksi internet.'), { code: 'NETWORK' });
       })
       .then(function (r) {
         if (r && r.ok === false && r.error && r.error.code === 'SERVER_BUSY' && coba < 2) return new Promise(function (ok) { setTimeout(ok, 900 * (coba + 1)); }).then(function () { return API._kirim(body, coba + 1); });
         return r;
       });
+  },
+  /* terjemahkan balasan non-JSON dari Google menjadi petunjuk yang bisa ditindaklanjuti */
+  pesanBalasan: function (t, status) {
+    t = String(t || '');
+    if (/accounts\.google\.com|ServiceLogin|Sign in|Masuk ke Akun/i.test(t)) return 'Google meminta login — akses Web App belum "Siapa saja". Di Apps Script: Deploy → Kelola deployment → ✎ → "Yang memiliki akses: Siapa saja" → Versi baru.';
+    if (/Script function not found|doPost|Halaman Tidak Ditemukan|not found/i.test(t)) return 'Backend tidak menemukan fungsi doPost. Pastikan Kode.gs sudah ditempel dan Anda memakai URL /exec dari deployment terbaru.';
+    if (/TypeError|ReferenceError|SyntaxError|Exception|Kesalahan|Error/i.test(t)) return 'Skrip backend mengalami galat. Buka Apps Script → Eksekusi untuk melihat pesan galat, lalu perbaiki/tempel ulang berkas backend.';
+    return 'Backend membalas halaman web, bukan data (HTTP ' + status + '). Periksa bahwa URL berakhiran /exec dan akses Web App "Siapa saja".';
+  },
+  /* uji 3 lapis: format URL → GET ?ping → POST auth.boot (harus dijawab JSON AUTH_REQUIRED) */
+  diagnosa: function () {
+    var u = (window.CONFIG && CONFIG.GAS_API_URL) || '', hasil = [];
+    function baris(ok, judul, ket) { hasil.push({ ok: ok, judul: judul, ket: ket || '' }); }
+    if (!u) { baris(false, 'GAS_API_URL kosong', 'Isi js/config.js dengan URL Aplikasi Web (berakhiran /exec).'); return Promise.resolve(hasil); }
+    var formatOk = /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)s\/[\w-]{20,}\/exec$/.test(u);
+    baris(formatOk, 'Format URL', formatOk ? u.slice(0, 48) + '…/exec' : 'URL harus seperti https://script.google.com/macros/s/AKfy…/exec (bukan /dev, tidak terpotong, tanpa spasi/tanda kutip). Nilai sekarang: ' + u.slice(0, 80));
+    return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'ping=' + Date.now(), { redirect: 'follow' })
+      .then(function (r) { return r.text().then(function (t) { try { var j = JSON.parse(t); baris(j && j.success === true, 'GET ?ping', j && j.success === true ? 'Backend hidup, versi ' + ((j.data && j.data.versi) || '?') : 'Balasan tak terduga: ' + t.slice(0, 100)); } catch (e) { baris(false, 'GET ?ping', API.pesanBalasan(t, r.status)); } }); })
+      .catch(function () { baris(false, 'GET ?ping', 'Peramban tidak bisa menjangkau alamat itu (diblokir, URL salah, atau akses bukan "Siapa saja"). Coba buka URL + ?ping langsung di tab baru. Pemblokir iklan/Shield browser juga dapat memblokir script.google.com.'); })
+      .then(function () { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'auth.boot', payload: {} }), redirect: 'follow' }); })
+      .then(function (r) { return r.text().then(function (t) { try { var j = JSON.parse(t); baris(j && j.error && j.error.code === 'AUTH_REQUIRED', 'POST (API)', j && j.error && j.error.code === 'AUTH_REQUIRED' ? 'API menjawab dengan benar (menolak permintaan tanpa login).' : 'Jawaban tak terduga: ' + t.slice(0, 120)); } catch (e) { baris(false, 'POST (API)', API.pesanBalasan(t, r.status)); } }); })
+      .catch(function () { baris(false, 'POST (API)', 'Permintaan POST gagal sebelum mendapat balasan (kemungkinan diblokir CORS/akses). Pastikan deployment berupa Aplikasi Web dengan akses "Siapa saja".'); })
+      .then(function () { return hasil; });
   },
   _urus: function (r) {
     if (r.tokenBaru) Sesi.set(r.tokenBaru);
