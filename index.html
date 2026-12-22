@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIP Hadir POLIBAN — SIMPEG & Presensi</title>
+<meta name="theme-color" content="#005B9F">
+<meta name="description" content="Sistem Informasi Kepegawaian dan Presensi Politeknik Negeri Banjarmasin">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css?v=1.1.0">
+</head>
+<body>
+<a class="lompat" href="#isi">Lewati ke konten</a>
+<div id="bar-muat" aria-hidden="true"></div>
+
+<!-- ===== MASUK ===== -->
+<main id="masuk" class="masuk" hidden>
+  <div class="masuk-latar"></div>
+  <div class="masuk-grid">
+    <section class="masuk-kartu" aria-labelledby="jdl-masuk">
+      <div class="logo-kotak"><span class="lambang" aria-hidden="true"><svg><use href="#i-lambang"/></svg></span><span class="logo-teks"><b class="sip">S<i>ı</i>P</b><small>POLIBAN</small></span></div>
+      <h2 id="jdl-masuk">Masuk SIP Hadir POLIBAN</h2>
+      <p class="sub">Gunakan akun kepegawaian Anda untuk mengakses layanan kepegawaian &amp; presensi Politeknik Negeri Banjarmasin.</p>
+      <form id="form-masuk" autocomplete="on" novalidate>
+        <label class="in-ikon"><svg><use href="#i-id"/></svg><input id="in-nip" name="username" type="text" inputmode="text" autocomplete="username" placeholder="Nomor Induk Pegawai / ID Pegawai" aria-label="Nomor Induk Pegawai atau ID Pegawai" required></label>
+        <label class="in-ikon"><svg><use href="#i-kunci"/></svg><input id="in-sandi" name="password" type="password" autocomplete="current-password" placeholder="Kata sandi" aria-label="Kata sandi" required><button type="button" class="mata" id="mata" aria-label="Tampilkan kata sandi"><svg><use href="#i-mata"/></svg></button></label>
+        <label class="ingat"><input type="checkbox" id="in-ingat"> Ingat saya <small style="color:var(--redup);font-weight:400">(hanya NIP)</small></label>
+        <div class="verif" id="verif"><span><span class="ok"><svg><use href="#i-cek"/></svg></span><span id="verif-teks">Verifikasi Keamanan Sesi Aplikasi</span></span><svg><use href="#i-lambang"/></svg></div>
+        <p id="gal-masuk" class="galat-teks" role="alert" hidden></p>
+        <button class="btn utama blok" id="btn-masuk" type="submit"><span>Masuk</span></button>
+      </form>
+      <div id="demo-info" class="demo-info" hidden></div>
+    </section>
+  </div>
+</main>
+
+<!-- ===== VERIFIKASI DOKUMEN (publik) ===== -->
+<main id="verifikasi" class="masuk" hidden><div class="masuk-latar"></div><div id="verifikasi-isi" style="position:relative;z-index:1;width:100%"></div></main>
+
+<!-- ===== APLIKASI ===== -->
+<div id="app" hidden>
+  <div class="banner" aria-hidden="true"></div>
+  <header class="kepala">
+    <button class="ikon-btn burger" id="burger" aria-label="Buka menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+    <a class="logo-baris" href="#/" id="logo-beranda" aria-label="Beranda SIP POLIBAN"><span class="lambang" aria-hidden="true"><svg><use href="#i-lambang"/></svg></span><span class="logo-teks"><b class="sip">S<i>ı</i>P POLIBAN</b></span></a>
+    <nav class="nav-atas" aria-label="Navigasi utama"><a href="#/" id="nav-beranda">Beranda</a><a class="pil" href="#/" aria-current="true">Organisasi dan Sumber Daya Manusia</a></nav>
+    <div class="kepala-kanan">
+      <span id="badge-demo" class="demo-pil" hidden>MODE DEMO</span>
+      <button class="bantuan" data-a="bantuan"><svg><use href="#i-saran"/></svg><span>Bantuan</span></button>
+      <button class="pengguna" id="btn-pengguna" aria-haspopup="menu" aria-expanded="false">
+        <span class="pengguna-teks"><b id="u-nama">—</b><small id="u-nip">—</small></span>
+        <span class="avatar" id="u-avatar"><svg><use href="#i-user"/></svg></span>
+      </button>
+      <div class="menu-pop" id="menu-pengguna" role="menu" hidden>
+        <button role="menuitem" data-a="ganti-sandi"><svg><use href="#i-kunci"/></svg>Ganti kata sandi</button>
+        <button role="menuitem" data-a="keluar" class="bahaya"><svg><use href="#i-keluar"/></svg>Keluar</button>
+      </div>
+    </div>
+  </header>
+  <div class="shell">
+    <div class="tirai" id="tirai" hidden></div>
+    <aside class="samping" id="samping" aria-label="Menu utama">
+      <label class="cari-menu"><svg><use href="#i-cari"/></svg><input id="cari-menu" type="search" placeholder="Cari menu" aria-label="Cari menu"></label>
+      <nav class="menu" id="menu"></nav>
+    </aside>
+    <main class="isi-kartu" id="isi" tabindex="-1"><div id="isi-hal"></div></main>
+  </div>
+</div>
+
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true"><div class="modal-kotak" id="modal-kotak"></div></div>
+<div id="toast" class="toast-wadah" aria-live="polite"></div>
+<div id="sprite" hidden></div>
+
+<script src="js/config.js"></script>
+<script src="js/ikon.js"></script>
+<script src="js/xlsx.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/core.js?v=1.1.0"></script>
+<script src="js/halaman.js?v=1.1.0"></script>
+<script src="js/app.js?v=1.1.0"></script>
+</body>
+</html>
