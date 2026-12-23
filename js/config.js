@@ -1,3 +1,3 @@
 window.CONFIG = {
-  GAS_API_URL: 'https://script.google.com/macros/s/AKfycbxmFNHhnxQRrldsuGZ6Ifqka2NggSVkHrZglsVEP0703mYeBo3UhGLZEWClF5ARkrsSjw/exec'
+  GAS_API_URL: 'https://script.google.com/macros/s/AKfycbzFyGTWpbco0tcWqPBDAmhB57CPFqG_wxfJiK3bsPiMuzTMmI-6e7zW7cJeajo1H1KdpQ/exec'
 };
