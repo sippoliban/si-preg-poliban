@@ -232,13 +232,30 @@ daftar_('pegawai.semua', ADM, false, function (c, p) {
 daftar_('pegawai.pilihan', null, false, function () {            // ringkas, untuk dropdown atasan
   return { rows: db_().all('Pegawai').filter(function (x) { return x.aktif !== 'Nonaktif'; }).map(function (x) { return { nip: x.nip, nama: x.nama, jabatan: x.jabatan, unit: x.unit, status: x.status, jenis: x.jenis }; }) };
 });
+function normStatus_(v) {
+  var raw = String(v == null ? '' : v).trim(), s = raw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!s) return '';
+  if (/^cpns|calon pns|calon pegawai negeri/.test(s)) return 'CPNS';
+  if (/pppk|p3k|perjanjian kerja/.test(s)) return 'PPPK';
+  if (/honor|non asn|nonasn|kontrak|tidak tetap|outsourc|\bblu\b|\bbadan layanan/.test(s)) return 'Honorer';
+  if (/^pns|pegawai negeri|^asn\b/.test(s)) return 'PNS';
+  return raw;
+}
+function normJenis_(v) {
+  var raw = String(v == null ? '' : v).trim(), s = raw.toLowerCase();
+  if (!s) return '';
+  if (/dosen|pengajar|guru besar|lektor|asisten ahli/.test(s)) return 'Dosen';
+  if (/tendik|kependidikan|\bjft\b|\bjfu\b|administrasi|pranata|teknisi|pustakawan|arsiparis|\bstaf|staff|pelaksana/.test(s)) return 'Tendik';
+  return raw;
+}
 function validasiPeg_(p) {
   var f = {}, o = {
-    nip: nipBersih_(p.nip), nama: str_(p.nama, 150), pangkatGol: str_(p.pangkatGol, 30), status: str_(p.status, 20), jenis: str_(p.jenis, 20),
+    nip: nipBersih_(p.nip), nama: str_(p.nama, 150), pangkatGol: str_(p.pangkatGol, 30), status: normStatus_(str_(p.status, 40)), jenis: normJenis_(str_(p.jenis, 40)),
     jabatan: str_(p.jabatan, 150), tmtJabatan: tgl_(p.tmtJabatan) || '', unit: str_(p.unit, 150), atasan: nipBersih_(p.atasan),
     hp: str_(p.hp, 20).replace(/[^\d+]/g, ''), email: str_(p.email, 120).toLowerCase()
   };
-  if (!/^[0-9A-Za-z.\-]{5,30}$/.test(o.nip)) f.nip = 'NIP/ID tidak valid';
+  if (/^\d+(\.\d+)?e\+\d+$/i.test(o.nip)) f.nip = 'NIP terbaca sebagai angka ilmiah (Excel) — ubah kolom NIP menjadi format Teks lalu isi ulang';
+  else if (!/^[0-9A-Za-z.\-]{5,30}$/.test(o.nip)) f.nip = 'NIP/ID tidak valid (5–30 karakter huruf/angka)';
   if (!o.nama) f.nama = 'Nama wajib diisi';
   if (STATUS_KEPEG.indexOf(o.status) < 0) f.status = 'Pilih status kepegawaian';
   if (JENIS_PEG.indexOf(o.jenis) < 0) f.jenis = 'Pilih Dosen atau Tendik';

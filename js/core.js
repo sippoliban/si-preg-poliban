@@ -40,7 +40,7 @@ var API = {
   siapDemo: function () {
     if (API._siap) return API._siap;
     function muat(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('Gagal memuat ' + src)); }; document.head.appendChild(s); }); }
-    API._siap = muat('js/logika.js?v=1.1.1').then(function () { return muat('js/demo.js?v=1.1.1'); });
+    API._siap = muat('js/logika.js?v=1.1.3').then(function () { return muat('js/demo.js?v=1.1.3'); });
     return API._siap;
   },
   _kirim: function (body, coba) {
@@ -77,13 +77,20 @@ var API = {
   /* uji 3 lapis: format URL → GET ?ping → POST auth.boot (harus dijawab JSON AUTH_REQUIRED) */
   diagnosa: function () {
     var u = (window.CONFIG && CONFIG.GAS_API_URL) || '', hasil = [];
-    function baris(ok, judul, ket) { hasil.push({ ok: ok, judul: judul, ket: ket || '' }); }
+    function baris(ok, judul, ket, link) { hasil.push({ ok: ok, judul: judul, ket: ket || '', link: link || '' }); }
     if (!u) { baris(false, 'GAS_API_URL kosong', 'Isi js/config.js dengan URL Aplikasi Web (berakhiran /exec).'); return Promise.resolve(hasil); }
     var formatOk = /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)s\/[\w-]{20,}\/exec$/.test(u);
     baris(formatOk, 'Format URL', formatOk ? u.slice(0, 48) + '…/exec' : 'URL harus seperti https://script.google.com/macros/s/AKfy…/exec (bukan /dev, tidak terpotong, tanpa spasi/tanda kutip). Nilai sekarang: ' + u.slice(0, 80));
     return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'ping=' + Date.now(), { redirect: 'follow' })
       .then(function (r) { return r.text().then(function (t) { try { var j = JSON.parse(t); baris(j && j.success === true, 'GET ?ping', j && j.success === true ? 'Backend hidup, versi ' + ((j.data && j.data.versi) || '?') : 'Balasan tak terduga: ' + t.slice(0, 100)); } catch (e) { baris(false, 'GET ?ping', API.pesanBalasan(t, r.status)); } }); })
-      .catch(function () { baris(false, 'GET ?ping', 'Peramban tidak bisa menjangkau alamat itu (diblokir, URL salah, atau akses bukan "Siapa saja"). Coba buka URL + ?ping langsung di tab baru. Pemblokir iklan/Shield browser juga dapat memblokir script.google.com.'); })
+      .catch(function () {
+        // GET biasa gagal: bedakan "alamat terjangkau tapi balasan tanpa izin CORS" (halaman login/error Google) dari "diblokir total"
+        return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'ping=' + Date.now(), { mode: 'no-cors', redirect: 'follow' }).then(function () {
+          baris(false, 'GET ?ping — alamat terjangkau, balasan ditolak peramban', 'Google membalas, tetapi dengan halaman tanpa izin CORS. Ini terjadi bila (1) akses Web App BUKAN "Siapa saja" (halaman login Google; akun Workspace sering melarangnya), (2) skrip backend error saat dimuat, atau (3) deployment tidak valid/dihapus. Klik tombol di bawah untuk melihat isi halamannya.', u + (u.indexOf('?') < 0 ? '?' : '&') + 'ping');
+        }).catch(function () {
+          baris(false, 'GET ?ping — alamat TIDAK terjangkau', 'Permintaan diblokir sebelum sampai ke Google: pemblokir iklan/privasi (uBlock, Brave Shields, AdGuard), firewall/jaringan kantor/kampus, atau DNS memblokir script.google.com dan script.googleusercontent.com. Coba mode samaran tanpa ekstensi, peramban lain, atau data seluler.', u + (u.indexOf('?') < 0 ? '?' : '&') + 'ping');
+        });
+      })
       .then(function () { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'auth.boot', payload: {} }), redirect: 'follow' }); })
       .then(function (r) { return r.text().then(function (t) { try { var j = JSON.parse(t); baris(j && j.error && j.error.code === 'AUTH_REQUIRED', 'POST (API)', j && j.error && j.error.code === 'AUTH_REQUIRED' ? 'API menjawab dengan benar (menolak permintaan tanpa login).' : 'Jawaban tak terduga: ' + t.slice(0, 120)); } catch (e) { baris(false, 'POST (API)', API.pesanBalasan(t, r.status)); } }); })
       .catch(function () { baris(false, 'POST (API)', 'Permintaan POST gagal sebelum mendapat balasan (kemungkinan diblokir CORS/akses). Pastikan deployment berupa Aplikasi Web dengan akses "Siapa saja".'); })

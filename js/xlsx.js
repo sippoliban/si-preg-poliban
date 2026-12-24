@@ -80,14 +80,31 @@ var XLSX_MINI = (function () {
     if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Peramban Anda terlalu lama untuk membaca .xlsx. Gunakan Chrome/Edge/Firefox/Safari terbaru, atau simpan sebagai .csv.'));
     return file.arrayBuffer().then(unzip).then(parse);
   }
-  /* petakan baris → objek memakai nama kolom fleksibel */
-  function keObjek(rows, peta) {
-    if (!rows.length) return { rows: [], kolom: {} };
-    var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }, hdrIdx = 0, kolom = {};
-    for (var r = 0; r < Math.min(rows.length, 8); r++) { var hit = 0; rows[r].forEach(function (h) { var n = norm(h); Object.keys(peta).forEach(function (k) { if (peta[k].indexOf(n) >= 0) hit++; }); }); if (hit >= 2) { hdrIdx = r; break; } }
-    rows[hdrIdx].forEach(function (h, ci) { var n = norm(h); Object.keys(peta).forEach(function (k) { if (kolom[k] === undefined && peta[k].indexOf(n) >= 0) kolom[k] = ci; }); });
-    var out = rows.slice(hdrIdx + 1).filter(function (r) { return r.join('') !== ''; }).map(function (r) { var o = {}; Object.keys(kolom).forEach(function (k) { o[k] = r[kolom[k]] === undefined ? '' : String(r[kolom[k]]).trim(); }); return o; });
-    return { rows: out, kolom: kolom };
+  /* petakan baris → objek. peta[k] = daftar alias (sudah dinormalisasi: huruf kecil, tanpa spasi/simbol).
+     Lulus 1: judul sama persis dengan alias. Lulus 2: judul MEMUAT alias (mis. "Nama Lengkap" ⊃ "nama"), kecuali memuat kata terlarang
+     (kecuali[k]). Satu kolom hanya dipakai satu kunci. Baris judul dicari di 25 baris pertama (melewati judul laporan / baris kosong). */
+  function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function petakan(header, peta, kecuali) {
+    var hn = header.map(norm), kolom = {}, pakai = {}, nama = {};
+    Object.keys(peta).forEach(function (k) { for (var ci = 0; ci < hn.length; ci++) if (kolom[k] === undefined && !pakai[ci] && hn[ci] && peta[k].indexOf(hn[ci]) >= 0) { kolom[k] = ci; pakai[ci] = 1; nama[k] = header[ci]; } });
+    Object.keys(peta).forEach(function (k) {
+      if (kolom[k] !== undefined) return;
+      var al = peta[k].filter(function (x) { return x.length >= 3; }).sort(function (a, b) { return b.length - a.length; }), tolak = (kecuali && kecuali[k]) || [];
+      for (var ci = 0; ci < hn.length; ci++) {
+        var n = hn[ci]; if (!n || pakai[ci]) continue;
+        if (tolak.some(function (x) { return n.indexOf(x) >= 0; })) continue;
+        if (al.some(function (x) { return n.indexOf(x) >= 0; })) { kolom[k] = ci; pakai[ci] = 1; nama[k] = header[ci]; break; }
+      }
+    });
+    return { kolom: kolom, nama: nama, hit: Object.keys(kolom).length };
+  }
+  function keObjek(rows, peta, kecuali) {
+    if (!rows.length) return { rows: [], kolom: {}, nama: {}, header: [], baris: 0 };
+    var best = null, bi = 0;
+    for (var r = 0; r < Math.min(rows.length, 25); r++) { var m = petakan(rows[r], peta, kecuali); if (!best || m.hit > best.hit) { best = m; bi = r; } }
+    if (best.hit < 2) { best = petakan(rows[0], peta, kecuali); bi = 0; }
+    var out = rows.slice(bi + 1).filter(function (r) { return r.join('') !== ''; }).map(function (r) { var o = {}; Object.keys(best.kolom).forEach(function (k) { o[k] = r[best.kolom[k]] === undefined ? '' : String(r[best.kolom[k]]).trim(); }); return o; });
+    return { rows: out, kolom: best.kolom, nama: best.nama, header: rows[bi] || [], baris: bi + 1 };
   }
   return { baca: baca, keObjek: keObjek, csv: csv };
 })();

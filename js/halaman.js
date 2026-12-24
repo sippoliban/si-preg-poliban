@@ -31,17 +31,25 @@ function dialogPegawai(c, p) {
   }).catch(function (e) { Toast.tampil(e.message, 'galat'); });
 }
 function dialogImpor(c) {
-  var peta = { nip: ['nip', 'nomorindukpegawai', 'id'], nama: ['nama', 'namapegawai'], pangkatGol: ['pangkatgol', 'golongan', 'gol', 'pangkat'], status: ['status', 'statuskepegawaian', 'statuspegawai'], jenis: ['jenis', 'jenispegawai', 'dosentendik'], jabatan: ['jabatan'], tmtJabatan: ['tmtjabatan', 'tmt'], unit: ['unit', 'unitkerja', 'homebase', 'unitorganisasi'], atasan: ['atasan', 'nipatasan', 'atasanlangsung'], hp: ['hp', 'nohp', 'telepon', 'whatsapp', 'wa'], email: ['email', 'surel'] };
+  var peta = { nip: ['nip', 'nomorindukpegawai', 'nomorinduk', 'nippegawai', 'nipnik', 'id', 'idpegawai', 'nik'], nama: ['nama', 'namapegawai', 'namalengkap', 'namadosen', 'namatendik'], pangkatGol: ['pangkatgol', 'pangkatgolongan', 'golongan', 'gol', 'pangkat', 'golru', 'golonganruang'], status: ['status', 'statuskepegawaian', 'statuspegawai', 'jenispegawai', 'statuspns'], jenis: ['jenis', 'kategori', 'kategoripegawai', 'dosentendik', 'jenisptk', 'ptk'], jabatan: ['jabatan', 'namajabatan', 'jabatanfungsional'], tmtJabatan: ['tmtjabatan', 'tmt'], unit: ['unit', 'unitkerja', 'homebase', 'unitorganisasi', 'prodi', 'jurusan', 'unitprodi', 'satker'], atasan: ['atasan', 'nipatasan', 'atasanlangsung', 'nipatasanlangsung'], hp: ['hp', 'nohp', 'nomorhp', 'telepon', 'telp', 'whatsapp', 'wa', 'nowa'], email: ['email', 'surel', 'emailkantor'] };
+  var kecuali = { nip: ['atasan'], nama: ['atasan', 'ibu', 'ayah', 'jabatan'], status: ['aktif'], jenis: ['kelamin', 'jabatan'], jabatan: ['tmt', 'atasan'], unit: ['atasan'], pangkatGol: ['tmt'] };
   var rows = null;
-  var k = Modal.buka(Modal.kepala('Impor Pegawai Massal') + '<p class="sub-teks">Unggah <b>.xlsx</b> atau <b>.csv</b> dengan judul kolom: NIP, Nama, Pangkat/Gol, Status, Jenis, Jabatan, TMT Jabatan, Unit, Atasan (NIP), HP, Email. Aman diulang: NIP yang sudah ada hanya diperbarui.</p>' +
+  var k = Modal.buka(Modal.kepala('Impor Pegawai Massal') + '<p class="sub-teks">Unggah <b>.xlsx</b> atau <b>.csv</b>. Judul kolom dikenali otomatis (urutan bebas, boleh ada judul laporan di atasnya): NIP, Nama, Pangkat/Gol, Status, Jenis, Jabatan, TMT Jabatan, Unit, Atasan (NIP), HP, Email. Aman diulang: NIP yang sudah ada hanya diperbarui.</p>' +
+    '<p style="margin:0 0 10px"><button type="button" class="btn kecil" id="im-templat">' + Ik('unduh') + 'Unduh templat Excel</button></p>' +
     '<label class="zona-taruh" id="zt"><input type="file" id="berkas" accept=".xlsx,.csv" hidden>' + Ik('unggah') + '<div><b>Pilih berkas</b> atau jatuhkan di sini</div></label><div id="im-hasil" style="margin-top:12px"></div><div class="modal-kaki"><button class="btn" data-a="m-tutup">Tutup</button><button class="btn" id="im-cek" disabled>Periksa (simulasi)</button><button class="btn utama" id="im-ok" disabled>Impor</button></div>', true);
+  $('#im-templat', k).onclick = function () { unduhXlsx('templat-impor-pegawai', 'Pegawai', [['NIP', 'Nama', 'Pangkat/Gol', 'Status', 'Jenis', 'Jabatan', 'TMT Jabatan', 'Unit', 'Atasan (NIP)', 'HP', 'Email'], ['198001012005011001', 'Contoh Nama, S.T., M.T.', 'III/d', 'PNS', 'Dosen', 'Lektor', '2020-01-01', 'Jurusan Teknik Sipil', '', '081234567890', 'contoh@poliban.ac.id'], ['', '(hapus baris contoh ini; kolom NIP wajib berformat TEKS agar 18 digit tidak berubah)', '', 'PPPK', 'Tendik', '', '', '', '', '', '']]); };
   function ringkas(r) { return '<div class="info-biru"><b>' + r.tambah + '</b> pegawai baru · <b>' + r.perbarui + '</b> diperbarui · <b>' + r.galat.length + '</b> baris bermasalah</div>' + (r.galat.length ? '<div class="tabel-bungkus"><table class="tb"><thead><tr><th>Baris</th><th>NIP</th><th>Masalah</th></tr></thead><tbody>' + r.galat.slice(0, 15).map(function (g) { return '<tr><td>' + g.baris + '</td><td>' + h(g.nip) + '</td><td>' + h(g.pesan) + '</td></tr>'; }).join('') + '</tbody></table></div>' : ''); }
   $('#berkas', k).onchange = function (e) {
     var f = e.target.files[0]; if (!f) return; $('#im-hasil', k).innerHTML = '<div class="skel skel-b"></div>';
     XLSX_MINI.baca(f).then(function (raw) {
-      var o = XLSX_MINI.keObjek(raw, peta); rows = o.rows;
-      if (!o.kolom.nip || !o.kolom.nama) throw new Error('Kolom NIP dan Nama tidak ditemukan pada baris judul.');
-      $('#im-hasil', k).innerHTML = '<div class="info-biru">' + rows.length + ' baris terbaca dari <b>' + h(f.name) + '</b>. Kolom dikenali: ' + Object.keys(o.kolom).join(', ') + '.</div>'; $('#im-cek').disabled = false; $('#im-ok').disabled = false;
+      var o = XLSX_MINI.keObjek(raw, peta, kecuali); rows = o.rows;
+      if (o.kolom.nip === undefined || o.kolom.nama === undefined) {
+        var terbaca = raw.slice(0, 6).filter(function (r) { return r.join('') !== ''; }).map(function (r, i) { return r.filter(Boolean).slice(0, 12).join(' | '); }).slice(0, 3);
+        throw new Error('Kolom ' + (o.kolom.nip === undefined ? 'NIP' : '') + (o.kolom.nip === undefined && o.kolom.nama === undefined ? ' dan ' : '') + (o.kolom.nama === undefined ? 'Nama' : '') + ' tidak ditemukan. Baris-baris awal yang terbaca: «' + terbaca.join('» «') + '». Ubah judul kolom agar memuat kata "NIP" dan "Nama", atau unduh templat.');
+      }
+      var ilmiah = rows.filter(function (r) { return /^\d+(\.\d+)?e\+\d+$/i.test(r.nip); }).length;
+      var petaNama = Object.keys(o.nama).map(function (x) { return x + ' ← "' + h(o.nama[x]) + '"'; }).join(', ');
+      $('#im-hasil', k).innerHTML = '<div class="info-biru">' + Ik('info') + '<div>' + rows.length + ' baris terbaca dari <b>' + h(f.name) + '</b> (judul kolom di baris ' + o.baris + ').<br><small>Kolom dikenali: ' + petaNama + '</small></div></div>' + (ilmiah ? '<div class="info-merah">' + ilmiah + ' NIP terbaca sebagai angka ilmiah (mis. 1,99E+17): Excel sudah memotong digitnya. Ubah format kolom NIP menjadi <b>Teks</b>, ketik ulang NIP-nya, lalu simpan dan unggah lagi.</div>' : ''); $('#im-cek').disabled = false; $('#im-ok').disabled = false;
     }).catch(function (er) { rows = null; $('#im-hasil', k).innerHTML = '<div class="info-merah">' + h(er.message) + '</div>'; });
   };
   function jalan(dry) {
@@ -355,7 +363,7 @@ daftarHal('unggah', {
     file: function (c, el) {
       var f = el.files[0]; if (!f) return; if (f.size > 10 * 1024 * 1024) { Toast.tampil('Ukuran berkas maksimal 10 MB.', 'galat'); return; }
       XLSX_MINI.baca(f).then(function (raw) {
-        var o = XLSX_MINI.keObjek(raw, { nip: ['nip', 'nomorindukpegawai', 'nik', 'id', 'idpegawai', 'userid'], tanggal: ['tanggal', 'tgl', 'date', 'tanggalpresensi'], masuk: ['jammasuk', 'masuk', 'datang', 'jamdatang', 'checkin', 'in', 'waktumasuk'], pulang: ['jampulang', 'pulang', 'keluar', 'checkout', 'out', 'waktupulang'] });
+        var o = XLSX_MINI.keObjek(raw, { nip: ['nip', 'nomorindukpegawai', 'nik', 'id', 'idpegawai', 'userid', 'nippegawai'], tanggal: ['tanggal', 'tgl', 'date', 'tanggalpresensi', 'tanggalabsen', 'hari'], masuk: ['jammasuk', 'masuk', 'datang', 'jamdatang', 'checkin', 'in', 'waktumasuk', 'absenmasuk', 'jamdatang'], pulang: ['jampulang', 'pulang', 'keluar', 'checkout', 'out', 'waktupulang', 'absenpulang', 'jamkeluar'] }, { nip: ['atasan'], tanggal: ['lahir'] });
         if (o.kolom.nip === undefined || o.kolom.tanggal === undefined) throw new Error('Kolom NIP dan Tanggal tidak ditemukan. Periksa judul kolom pada baris pertama.');
         if (o.kolom.masuk === undefined && o.kolom.pulang === undefined) throw new Error('Kolom Jam Masuk / Jam Pulang tidak ditemukan.');
         if (o.rows.length > 20000) throw new Error('Maksimal 20.000 baris per berkas. Pisahkan per bulan.');

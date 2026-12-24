@@ -101,7 +101,7 @@ document.addEventListener('click', function (e) {
     case 'diagnosa': {
       var k = Modal.buka(Modal.kepala('Diagnosa koneksi backend') + '<div id="dg-isi"><div class="skel skel-b"></div><div class="skel skel-b"></div></div><div class="modal-kaki"><button class="btn" data-a="m-tutup">Tutup</button></div>');
       API.diagnosa().then(function (hs) {
-        $('#dg-isi', k).innerHTML = hs.map(function (x) { return '<div class="' + (x.ok ? 'kotak-info hijau' : 'kotak-info merah') + '" style="align-items:flex-start">' + Ik(x.ok ? 'cek' : 'silang') + '<div><b>' + h(x.judul) + '</b><br><span style="font-weight:500;font-size:13px">' + h(x.ket) + '</span></div></div>'; }).join('') + (hs.every(function (x) { return x.ok; }) ? '<p class="sub-teks">Backend sehat. Jika login tetap gagal, periksa NIP/sandi (sandi admin ada di Log eksekusi saat setup).</p>' : '<p class="sub-teks">Perbaiki butir merah dari atas ke bawah; yang pertama biasanya akar masalahnya.</p>');
+        $('#dg-isi', k).innerHTML = hs.map(function (x) { return '<div class="' + (x.ok ? 'kotak-info hijau' : 'kotak-info merah') + '" style="align-items:flex-start">' + Ik(x.ok ? 'cek' : 'silang') + '<div><b>' + h(x.judul) + '</b><br><span style="font-weight:500;font-size:13px">' + h(x.ket) + '</span>' + (x.link ? '<br><a class="btn kecil" style="margin-top:8px" href="' + h(x.link) + '" target="_blank" rel="noopener">Buka ?ping di tab baru</a>' : '') + '</div></div>'; }).join('') + (hs.every(function (x) { return x.ok; }) ? '<p class="sub-teks">Backend sehat. Jika login tetap gagal, periksa NIP/sandi (sandi admin ada di Log eksekusi saat setup).</p>' : '<p class="sub-teks">Perbaiki butir merah dari atas ke bawah; yang pertama biasanya akar masalahnya.</p>');
       });
       return;
     }
